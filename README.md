@@ -21,6 +21,11 @@ Netsmith is a growing toolbox of simple network scripts. Each tool is a single f
 | Tool | Folder | What it does |
 |---|---|---|
 | **Subnet calculator** | [`subnet-calculator/`](subnet-calculator) | Works out network, broadcast, mask, CIDR and host range for an IPv4 address |
+| **Allowed VLAN updater** | [`vlan-tools/allowed_vlan_updater.py`](vlan-tools/allowed_vlan_updater.py) | Adds or removes VLANs on an existing trunk allowed-VLAN list and compresses the result into ranges |
+| **IP in CIDR** | [`ip-tools/ip_in_cidr.py`](ip-tools/ip_in_cidr.py) | Checks which CIDR network(s) contain a given IP address |
+| **CIDR splitter** | [`ip-tools/cidr_splitter.py`](ip-tools/cidr_splitter.py) | Splits a network into smaller subnets by prefix length or count |
+| **Wildcard mask** | [`ip-tools/wildcard_mask.py`](ip-tools/wildcard_mask.py) | Converts a CIDR, mask or prefix length to a wildcard mask for ACLs and OSPF |
+| **CIDR summarizer** | [`ip-tools/cidr_summarizer.py`](ip-tools/cidr_summarizer.py) | Collapses a list of networks into the smallest summary set |
 
 More tools are on the way.
 
@@ -67,9 +72,67 @@ Last Host: 192.168.0.254
 
 ### Known limitations
 
-- IPv4 only.
+- The subnet calculator scripts support IPv4 only.
 - `subnet_cal.py` does not validate input.
 - `subnet_calci.py` assumes at least a /30 network. Host counts for /31 and /32 are not handled.
+
+## More tools
+
+All scripts use only the Python standard library. Run any of them with `--help` for options.
+
+### Allowed VLAN updater
+
+```
+$ python3 vlan-tools/allowed_vlan_updater.py --current "1,10-20,30" --add "40-42,50"
+Allowed VLANs: 1,10-20,30,40-42,50
+Command: switchport trunk allowed vlan 1,10-20,30,40-42,50
+
+$ python3 vlan-tools/allowed_vlan_updater.py --current "1,10-20,30" --add 25 --remove "15,30"
+Allowed VLANs: 1,10-14,16-20,25
+Command: switchport trunk allowed vlan 1,10-14,16-20,25
+```
+
+The command shown replaces the whole allowed list. Review it before applying it to a live trunk.
+
+### IP in CIDR
+
+```
+$ python3 ip-tools/ip_in_cidr.py 10.5.5.5 10.0.0.0/8 192.168.0.0/16
+10.5.5.5 in 10.0.0.0/8: True
+10.5.5.5 in 192.168.0.0/16: False
+```
+
+The exit code is `0` if any network matches and `1` if none do, so it works in shell scripts.
+
+### CIDR splitter
+
+```
+$ python3 ip-tools/cidr_splitter.py 192.168.0.0/24 --prefix 26
+192.168.0.0/24 split into 4 x /26:
+  192.168.0.0/26  (64 addresses)
+  192.168.0.64/26  (64 addresses)
+  192.168.0.128/26  (64 addresses)
+  192.168.0.192/26  (64 addresses)
+```
+
+### Wildcard mask
+
+```
+$ python3 ip-tools/wildcard_mask.py 192.168.1.0/24
+Prefix length: /24
+Subnet mask:   255.255.255.0
+Wildcard mask: 0.0.0.255
+ACL entry:     192.168.1.0 0.0.0.255
+```
+
+### CIDR summarizer
+
+```
+$ python3 ip-tools/cidr_summarizer.py 192.168.0.0/24 192.168.1.0/24 192.168.2.0/24 192.168.3.0/24 10.0.0.0/8
+5 networks summarized into 2:
+  10.0.0.0/8
+  192.168.0.0/22
+```
 
 ## Repo layout
 
@@ -78,6 +141,13 @@ netsmith/
 ├── subnet-calculator/
 │   ├── subnet_cal.py
 │   └── subnet_calci.py
+├── vlan-tools/
+│   └── allowed_vlan_updater.py
+├── ip-tools/
+│   ├── ip_in_cidr.py
+│   ├── cidr_splitter.py
+│   ├── wildcard_mask.py
+│   └── cidr_summarizer.py
 ├── .github/ISSUE_TEMPLATE/   # feedback / suggestion / question forms
 └── README.md
 ```
