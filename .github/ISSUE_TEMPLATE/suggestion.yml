@@ -1,0 +1,12 @@
+name: Suggestion
+description: Suggest a new feature or improvement
+title: "[Suggestion] "
+labels: ["suggestion"]
+body:
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggestion
+      description: Describe the idea and the problem it solves.
+    validations:
+      required: true
