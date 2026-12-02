@@ -26,8 +26,19 @@ Netsmith is a growing toolbox of simple network scripts. Each tool is a single f
 | **CIDR splitter** | [`ip-tools/cidr_splitter.py`](ip-tools/cidr_splitter.py) | Splits a network into smaller subnets by prefix length or count |
 | **Wildcard mask** | [`ip-tools/wildcard_mask.py`](ip-tools/wildcard_mask.py) | Converts a CIDR, mask or prefix length to a wildcard mask for ACLs and OSPF |
 | **CIDR summarizer** | [`ip-tools/cidr_summarizer.py`](ip-tools/cidr_summarizer.py) | Collapses a list of networks into the smallest summary set |
+| **Ping sweep** | [`scan-tools/ping_sweep.py`](scan-tools/ping_sweep.py) | Finds which hosts in a network respond to ping, in parallel |
+| **Port check** | [`scan-tools/port_check.py`](scan-tools/port_check.py) | Checks which TCP ports are open on a host (a small nmap-style connect scan) |
+| **DNS lookup** | [`dns-tools/dns_lookup.py`](dns-tools/dns_lookup.py) | Forward and reverse DNS lookups for names and IPs, one or many at once |
 
 More tools are on the way.
+
+## Quick start
+
+```bash
+git clone https://github.com/Cruciatus-code/netsmith.git
+cd netsmith
+python3 <folder>/<script>.py --help
+```
 
 ## Subnet calculator
 
@@ -76,9 +87,9 @@ Last Host: 192.168.0.254
 - `subnet_cal.py` does not validate input.
 - `subnet_calci.py` assumes at least a /30 network. Host counts for /31 and /32 are not handled.
 
-## More tools
+## Usage examples
 
-All scripts use only the Python standard library. Run any of them with `--help` for options.
+All scripts use only the Python standard library. Run any of them with `--help` for options. The subnet calculator examples are in the section above.
 
 ### Allowed VLAN updater
 
@@ -134,6 +145,51 @@ $ python3 ip-tools/cidr_summarizer.py 192.168.0.0/24 192.168.1.0/24 192.168.2.0/
   192.168.0.0/22
 ```
 
+### Ping sweep
+
+```
+$ python3 scan-tools/ping_sweep.py 192.168.1.0/28 --timeout 2
+Pinging 14 hosts in 192.168.1.0/28 ...
+  192.168.1.1 is up
+  192.168.1.5 is up
+2 of 14 hosts responded.
+```
+
+Options: `--timeout` (seconds per host), `--workers` (parallel pings), `--force` (allow more than 4096 hosts). It uses the system `ping` command, so it works on Linux, macOS and Windows. Some hosts block ping, so "no response" does not always mean "down".
+
+### Port check
+
+```
+$ python3 scan-tools/port_check.py 192.168.1.1
+Scanning 192.168.1.1 (192.168.1.1), 20 ports ...
+PORT    STATE     SERVICE
+22      open      ssh
+80      open      http
+443     open      https
+3 open, 17 closed or filtered.
+
+$ python3 scan-tools/port_check.py example.com -p 22,80,443
+$ python3 scan-tools/port_check.py 10.0.0.5 -p 1-1024 --timeout 0.5
+$ python3 scan-tools/port_check.py 10.0.0.5 -p 8000-8010,22 --show-closed
+```
+
+Without `-p` it checks 20 common ports. It does a plain TCP connect check, with no raw packets and no root needed. Only scan hosts you own or are authorized to test.
+
+### DNS lookup
+
+```
+$ python3 dns-tools/dns_lookup.py example.com 8.8.8.8
+example.com
+  A     : 93.184.216.34
+  AAAA  : 2606:2800:220:1:248:1893:25c8:1946
+8.8.8.8
+  PTR   : dns.google
+
+$ python3 dns-tools/dns_lookup.py -f hosts.txt     # one name or IP per line
+```
+
+It uses your system resolver, so results match what your machine sees. The exit code is `1` if any lookup fails.
+
 ## Repo layout
 
 ```
@@ -148,6 +204,11 @@ netsmith/
 │   ├── cidr_splitter.py
 │   ├── wildcard_mask.py
 │   └── cidr_summarizer.py
+├── scan-tools/
+│   ├── ping_sweep.py
+│   └── port_check.py
+├── dns-tools/
+│   └── dns_lookup.py
 ├── .github/ISSUE_TEMPLATE/   # feedback / suggestion / question forms
 └── README.md
 ```
